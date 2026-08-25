@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import test from "node:test";
+import { test } from "vite-plus/test";
 
 import { createMemoryExtension } from "../extensions/jpi-memory/extension.ts";
 import {
@@ -20,9 +20,11 @@ function missingFileError(path: string) {
   return Object.assign(new Error(`ENOENT: ${path}`), { code: "ENOENT" });
 }
 
-async function tempDir(t: import("node:test").TestContext): Promise<string> {
+async function tempDir(t: {
+  onTestFinished: (fn: () => Promise<void> | void) => void;
+}): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), "jpi-memory-"));
-  t.after(async () => {
+  t.onTestFinished(async () => {
     await rm(dir, { recursive: true, force: true });
   });
   return dir;
@@ -39,7 +41,11 @@ test("getMemoryDirectory nests under the Pi agent directory by project slug", ()
     "/Users/tester/.pi/agent/jpi/memories/-Users-josh-repos-x",
   );
   assert.equal(
-    getMemoryDirectory("/Users/josh/repos/x", { PI_CODING_AGENT_DIR: "~/custom-agent" }, "/Users/tester"),
+    getMemoryDirectory(
+      "/Users/josh/repos/x",
+      { PI_CODING_AGENT_DIR: "~/custom-agent" },
+      "/Users/tester",
+    ),
     "/Users/tester/custom-agent/jpi/memories/-Users-josh-repos-x",
   );
   assert.equal(
@@ -117,7 +123,11 @@ test("session_start creates the memory directory", async (t) => {
 
 test("before_agent_start appends the memory section and keeps the incoming prefix", async () => {
   const readTextFile = async () => "- [Title](file.md) — hook\n";
-  const extension = createMemoryExtension({ env: {}, homeDirectory: "/Users/tester", readTextFile });
+  const extension = createMemoryExtension({
+    env: {},
+    homeDirectory: "/Users/tester",
+    readTextFile,
+  });
 
   const result = await extension.onBeforeAgentStart(
     { systemPrompt: "BASE PROMPT" },

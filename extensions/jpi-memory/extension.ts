@@ -49,7 +49,11 @@ export type MemoryExtensionDeps = {
 };
 
 function isEnoent(error: unknown): boolean {
-  return Boolean(error) && typeof error === "object" && (error as NodeJS.ErrnoException).code === "ENOENT";
+  return (
+    Boolean(error) &&
+    typeof error === "object" &&
+    (error as NodeJS.ErrnoException).code === "ENOENT"
+  );
 }
 
 async function defaultReadDir(path: string): Promise<string[]> {
@@ -94,7 +98,9 @@ export function createMemoryExtension(deps: MemoryExtensionDeps = {}): MemoryExt
       const byteSize = exists ? Buffer.byteLength(indexResult.content, "utf8") : 0;
       const entries = exists ? entryCount(indexResult.content) : 0;
       const files = await readDir(memoryDir);
-      const memoryFileCount = files.filter((name) => name.endsWith(".md") && name !== INDEX_FILENAME).length;
+      const memoryFileCount = files.filter(
+        (name) => name.endsWith(".md") && name !== INDEX_FILENAME,
+      ).length;
       const capacity = capacityStatus(byteSize);
 
       const lines = [

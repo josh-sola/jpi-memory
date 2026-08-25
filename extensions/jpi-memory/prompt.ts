@@ -31,7 +31,9 @@ export function buildMemorySection(
       ? `The index is empty. ${INDEX_FILENAME} will be created at ${indexPath} with your first memory.`
       : `The index is empty. ${INDEX_FILENAME} exists at ${indexPath} but has no entries yet.`;
 
-  const warning = hasEntries ? capacityWarning(capacity, indexPath, Buffer.byteLength(content, "utf8")) : "";
+  const warning = hasEntries
+    ? capacityWarning(capacity, indexPath, Buffer.byteLength(content, "utf8"))
+    : "";
 
   return `# Memory
 

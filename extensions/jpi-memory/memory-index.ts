@@ -5,9 +5,7 @@ export const INDEX_FILENAME = "MEMORY.md";
 
 export type ReadTextFile = (path: string) => Promise<string>;
 
-export type MemoryIndexResult =
-  | { missing: true }
-  | { missing: false; content: string };
+export type MemoryIndexResult = { missing: true } | { missing: false; content: string };
 
 export type CapacityStatus = "ok" | "warn" | "over";
 
@@ -19,7 +17,11 @@ export function getMemoryIndexPath(memoryDir: string): string {
 }
 
 function isEnoent(error: unknown): boolean {
-  return Boolean(error) && typeof error === "object" && (error as NodeJS.ErrnoException).code === "ENOENT";
+  return (
+    Boolean(error) &&
+    typeof error === "object" &&
+    (error as NodeJS.ErrnoException).code === "ENOENT"
+  );
 }
 
 export async function readMemoryIndex(
