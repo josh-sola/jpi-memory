@@ -2,23 +2,19 @@ import assert from "node:assert/strict";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Store } from "jpi-base";
 import { test } from "vite-plus/test";
 
 import { createMemoryExtension } from "../extensions/jpi-memory/extension.ts";
 import {
   capacityStatus,
   entryCount,
-  getMemoryIndexPath,
   readMemoryIndex,
   WARN_BYTES,
   OVER_BYTES,
 } from "../extensions/jpi-memory/memory-index.ts";
 import { getMemoryDirectory, projectSlug } from "../extensions/jpi-memory/paths.ts";
 import { buildMemorySection } from "../extensions/jpi-memory/prompt.ts";
-
-function missingFileError(path: string) {
-  return Object.assign(new Error(`ENOENT: ${path}`), { code: "ENOENT" });
-}
 
 async function tempDir(t: {
   onTestFinished: (fn: () => Promise<void> | void) => void;
@@ -33,6 +29,10 @@ async function tempDir(t: {
 test("projectSlug replaces every path separator with a dash", () => {
   assert.equal(projectSlug("/Users/josh/repos/x"), "-Users-josh-repos-x");
   assert.equal(projectSlug("relative/path"), "relative-path");
+});
+
+test("projectSlug dashes characters outside the allowed name set", () => {
+  assert.equal(projectSlug("/Users/josh/my project"), "-Users-josh-my-project");
 });
 
 test("getMemoryDirectory nests under the Pi agent directory by project slug", () => {
@@ -54,16 +54,18 @@ test("getMemoryDirectory nests under the Pi agent directory by project slug", ()
   );
 });
 
-test("readMemoryIndex reports missing for an absent file and content otherwise", async () => {
-  const missing = await readMemoryIndex("/memories/proj", async (path) => {
-    throw missingFileError(path);
-  });
+test("readMemoryIndex reports missing for an absent file and content otherwise", async (t) => {
+  const home = await tempDir(t);
+  const store = new Store("memories", {}, home);
+
+  const missing = await readMemoryIndex(store, "proj");
   assert.deepEqual(missing, { missing: true });
 
-  const present = await readMemoryIndex("/memories/proj", async (path) => {
-    assert.equal(path, getMemoryIndexPath("/memories/proj"));
-    return "- [Title](file.md) — hook\n- [Other](other.md) — hook\n";
-  });
+  await store.writeText(
+    "proj/MEMORY.md",
+    "- [Title](file.md) — hook\n- [Other](other.md) — hook\n",
+  );
+  const present = await readMemoryIndex(store, "proj");
   assert.equal(present.missing, false);
   assert.match((present as { content: string }).content, /Title/);
 });
@@ -121,18 +123,17 @@ test("session_start creates the memory directory", async (t) => {
   await writeFile(join(memoryDir, "probe.txt"), "ok");
 });
 
-test("before_agent_start appends the memory section and keeps the incoming prefix", async () => {
-  const readTextFile = async () => "- [Title](file.md) — hook\n";
-  const extension = createMemoryExtension({
-    env: {},
-    homeDirectory: "/Users/tester",
-    readTextFile,
-  });
+test("before_agent_start appends the memory section and keeps the incoming prefix", async (t) => {
+  const home = await tempDir(t);
+  const env = {};
+  const cwd = "/repo/project";
+  const memoryDir = getMemoryDirectory(cwd, env, home);
+  await mkdir(memoryDir, { recursive: true });
+  await writeFile(join(memoryDir, "MEMORY.md"), "- [Title](file.md) — hook\n");
 
-  const result = await extension.onBeforeAgentStart(
-    { systemPrompt: "BASE PROMPT" },
-    { cwd: "/repo/project" },
-  );
+  const extension = createMemoryExtension({ env, homeDirectory: home });
+
+  const result = await extension.onBeforeAgentStart({ systemPrompt: "BASE PROMPT" }, { cwd });
 
   assert.ok(result.systemPrompt.startsWith("BASE PROMPT\n\n"));
   assert.match(result.systemPrompt, /# Memory/);

@@ -1,9 +1,8 @@
-import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-export const INDEX_FILENAME = "MEMORY.md";
+import type { Store } from "jpi-base";
 
-export type ReadTextFile = (path: string) => Promise<string>;
+export const INDEX_FILENAME = "MEMORY.md";
 
 export type MemoryIndexResult = { missing: true } | { missing: false; content: string };
 
@@ -16,25 +15,11 @@ export function getMemoryIndexPath(memoryDir: string): string {
   return join(memoryDir, INDEX_FILENAME);
 }
 
-function isEnoent(error: unknown): boolean {
-  return (
-    Boolean(error) &&
-    typeof error === "object" &&
-    (error as NodeJS.ErrnoException).code === "ENOENT"
-  );
-}
-
-export async function readMemoryIndex(
-  memoryDir: string,
-  readTextFile: ReadTextFile = (path) => readFile(path, "utf8"),
-): Promise<MemoryIndexResult> {
-  try {
-    const content = await readTextFile(getMemoryIndexPath(memoryDir));
-    return { missing: false, content };
-  } catch (error) {
-    if (isEnoent(error)) return { missing: true };
-    throw error;
-  }
+export async function readMemoryIndex(store: Store, slug: string): Promise<MemoryIndexResult> {
+  const result = await store.readText(`${slug}/${INDEX_FILENAME}`);
+  if ("missing" in result) return { missing: true };
+  if ("problem" in result) throw new Error(result.problem);
+  return { missing: false, content: result.value };
 }
 
 export function entryCount(content: string): number {

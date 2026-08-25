@@ -1,17 +1,11 @@
-import { join } from "node:path";
+import { projectSlug, Store } from "jpi-base";
 
-import { getAgentDirectory } from "jpi-base";
-
-// Matches Claude Code's ~/.claude/projects/-Users-... naming so a leading "/"
-// becomes a leading "-" rather than being dropped.
-export function projectSlug(cwd: string): string {
-  return cwd.replace(/\//g, "-");
-}
+export { projectSlug };
 
 export function getMemoryDirectory(
   cwd: string,
   env: NodeJS.ProcessEnv = process.env,
   homeDirectory?: string,
 ): string {
-  return join(getAgentDirectory(env, homeDirectory), "jpi", "memories", projectSlug(cwd));
+  return new Store("memories", env, homeDirectory).path(projectSlug(cwd));
 }

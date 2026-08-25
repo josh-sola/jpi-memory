@@ -21,10 +21,10 @@ Memories live per-project at:
 ${PI_CODING_AGENT_DIR:-~/.pi/agent}/jpi/memories/<project-slug>/
 ```
 
-`<project-slug>` is the session's working directory with every `/` turned
-into a `-` (the same scheme Claude Code uses for
-`~/.claude/projects/-Users-...`). jpi-memory creates this directory the
-moment a session starts.
+`<project-slug>` is the session's working directory with every `/` and every
+other character outside `[A-Za-z0-9._-]` turned into a `-` (the same scheme
+Claude Code uses for `~/.claude/projects/-Users-...`). jpi-memory creates
+this directory the moment a session starts.
 
 Each memory is one markdown file holding one fact:
 
