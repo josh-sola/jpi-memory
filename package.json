@@ -1,28 +1,12 @@
 {
   "name": "jpi-memory",
-  "version": "0.1.0",
-  "keywords": [
-    "pi-package"
-  ],
+  "version": "0.2.0",
+  "keywords": ["pi-package"],
   "type": "module",
-  "scripts": {
-    "test": "vp test"
-  },
-  "dependencies": {
-    "jpi-base": "github:josh-sola/jpi-base#semver:^0.8.0"
-  },
-  "devDependencies": {
-    "vite-plus": "0.3.0"
-  },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*"
   },
-  "overrides": {
-    "vite": "npm:@voidzero-dev/vite-plus-core@0.3.0"
-  },
   "pi": {
-    "extensions": [
-      "./extensions"
-    ]
+    "extensions": ["./extensions"]
   }
 }

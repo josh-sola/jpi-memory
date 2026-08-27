@@ -1,14 +1,14 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
-import { createMemoryExtension } from "./extension.ts";
-
-export default function jpiMemory(pi: ExtensionAPI) {
-  const extension = createMemoryExtension();
-
-  pi.on("session_start", extension.onSessionStart);
-  pi.on("before_agent_start", extension.onBeforeAgentStart);
-  pi.registerCommand("jpi-memory", {
-    description: "Show the memory directory, index, and capacity status",
-    handler: extension.onCommand,
+export default function jpiMemoryDeprecated(pi: ExtensionAPI) {
+  pi.on("session_start", (event, ctx) => {
+    if (event.reason !== "startup") return;
+    if (!ctx.hasUI) return;
+    ctx.ui.notify(
+      "jpi-memory has moved into the consolidated jpi plugin. Run " +
+        "`pi install git:github.com/josh-sola/jpi` to get it back, then " +
+        "`pi remove git:github.com/josh-sola/jpi-memory` to drop this stub.",
+      "warning",
+    );
   });
 }
